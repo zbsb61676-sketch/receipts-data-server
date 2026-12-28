@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { createPostgresAdapter, createSqliteAdapter } from './adapter.js';
 
 const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS business_profile (
@@ -67,35 +68,34 @@ CREATE TABLE IF NOT EXISTS events (
 CREATE INDEX IF NOT EXISTS idx_events_received ON events (received_at DESC);
 `;
 
-export function openDatabase(dbPath) {
+export async function openDatabase(target) {
+  const isConfigObj = target && typeof target === 'object';
+  const databaseUrl = isConfigObj ? (target.databaseUrl || '').trim() : '';
+  const schema = isConfigObj ? (target.databaseSchema || 'receipts') : 'receipts';
+  const dbPath = isConfigObj ? target.databasePath : target;
+
+  if (databaseUrl) {
+    const db = await createPostgresAdapter(databaseUrl, schema);
+    await db.run(
+      `INSERT INTO ${db.t('business_profile')} (id, updated_at) VALUES (1, ?) ON CONFLICT (id) DO NOTHING`,
+      new Date().toISOString()
+    );
+    return db;
+  }
+
   if (dbPath !== ':memory:') {
     fs.mkdirSync(path.dirname(dbPath), { recursive: true });
   }
-  const db = new DatabaseSync(dbPath);
-  db.exec('PRAGMA journal_mode = WAL;');
-  db.exec('PRAGMA foreign_keys = ON;');
-  db.exec('PRAGMA busy_timeout = 5000;');
-  db.exec(SCHEMA_SQL);
+  const sqliteDb = new DatabaseSync(dbPath);
+  sqliteDb.exec('PRAGMA journal_mode = WAL;');
+  sqliteDb.exec('PRAGMA foreign_keys = ON;');
+  sqliteDb.exec('PRAGMA busy_timeout = 5000;');
+  sqliteDb.exec(SCHEMA_SQL);
 
-  const existing = db.prepare('SELECT id FROM business_profile WHERE id = 1').get();
-  if (!existing) {
-    db.prepare('INSERT INTO business_profile (id, updated_at) VALUES (1, ?)').run(
-      new Date().toISOString()
-    );
-  }
+  const db = createSqliteAdapter(sqliteDb, schema);
+  await db.run(
+    `INSERT INTO ${db.t('business_profile')} (id, updated_at) VALUES (1, ?) ON CONFLICT (id) DO NOTHING`,
+    new Date().toISOString()
+  );
   return db;
-}
-
-export function runInTransaction(db, fn) {
-  db.exec('BEGIN IMMEDIATE;');
-  try {
-    const out = fn();
-    db.exec('COMMIT;');
-    return out;
-  } catch (err) {
-    try {
-      db.exec('ROLLBACK;');
-    } catch {}
-    throw err;
-  }
 }

@@ -1,6 +1,5 @@
 # Render Blueprint — Receipts & Data Server (Standalone Service, Free Plan)
-# WARNING: Render Free tier has NO persistent disk and sleeps after 15 min idle.
-# SQLite (records.db) resets on restart/redeploy. Switch to starter + disk (or Postgres) for permanent invoices.
+# Set DATABASE_URL to your Supabase Session Pooler URI (IPv4) for persistent PostgreSQL storage (schema: receipts).
 services:
   - type: web
     name: receipts-data-server
@@ -17,6 +16,10 @@ services:
         value: production
       - key: HOST
         value: 0.0.0.0
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_SCHEMA
+        value: receipts
       - key: DATABASE_PATH
         value: ./data/records.db
       - key: PUBLIC_BASE_URL

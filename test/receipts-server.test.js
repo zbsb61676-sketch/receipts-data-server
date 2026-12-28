@@ -15,7 +15,7 @@ describe('standalone receipts-data-server', () => {
       DATABASE_PATH: ':memory:',
       NODE_ENV: 'test',
     });
-    const db = openDatabase(':memory:');
+    const db = await openDatabase(':memory:');
     const repos = createRepositories(db);
     const app = createApp({ config, repos });
     const server = app.listen(0, '127.0.0.1');
@@ -75,7 +75,7 @@ describe('standalone receipts-data-server', () => {
       assert.equal(whDup.duplicate, true);
 
       // Key stored masked (never plaintext)
-      const stored = repos.invoices.getByInvoiceId('inv_rcp_001');
+      const stored = await repos.invoices.getByInvoiceId('inv_rcp_001');
       assert.equal(stored.license_key_masked, 'IGPR-****-****-1234');
 
       // 4. Remote access without token is blocked (403); with token returns HTML & valid PDF (%PDF-)
@@ -134,7 +134,7 @@ describe('standalone receipts-data-server', () => {
       assert.equal(backup.events.length, 2);
     } finally {
       server.close();
-      db.close();
+      await db.close();
     }
   });
 });

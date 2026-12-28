@@ -23,6 +23,8 @@ export function loadConfig(overrides = {}) {
     receiptLinkSecret: (env.RECEIPT_LINK_SECRET || '').trim(),
     paymentWebhookSecret: (env.PAYMENT_WEBHOOK_SECRET || '').trim(),
     eventsWebhookSecret: (env.EVENTS_WEBHOOK_SECRET || '').trim(),
+    databaseUrl: (env.DATABASE_URL || '').trim(),
+    databaseSchema: (env.DATABASE_SCHEMA || 'receipts').trim(),
     databasePath: path.resolve(env.DATABASE_PATH || './data/records.db'),
     rateLimitWindowMs: parsePositiveInt(env.RATE_LIMIT_WINDOW_MS, 60_000, 'RATE_LIMIT_WINDOW_MS'),
     rateLimitMaxRequests: parsePositiveInt(env.RATE_LIMIT_MAX_REQUESTS, 120, 'RATE_LIMIT_MAX_REQUESTS'),

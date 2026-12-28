@@ -12,19 +12,25 @@ if (!config.receiptLinkSecret || config.receiptLinkSecret.startsWith('change-me'
   console.warn('[security] WARNING: Set a strong RECEIPT_LINK_SECRET in .env (run `npm run keygen`).');
 }
 
-const db = openDatabase(config.databasePath);
+const db = await openDatabase(config);
 const repos = createRepositories(db);
 const app = createApp({ config, repos });
 
 const server = app.listen(config.port, config.host, () => {
   console.log(`[receipts-data-server] listening on http://${config.host}:${config.port}`);
-  console.log(`[db] SQLite database: ${config.databasePath}`);
+  if (db.dialect === 'pg') {
+    console.log(`[db] PostgreSQL connected (schema: ${db.schema})`);
+  } else {
+    console.log(`[db] SQLite database: ${config.databasePath}`);
+  }
 });
 
 function shutdown(sig) {
   console.log(`[receipts-data-server] ${sig} received, shutting down...`);
-  server.close(() => {
-    try { db.close(); } catch {}
+  server.close(async () => {
+    try {
+      await db.close();
+    } catch {}
     process.exit(0);
   });
   setTimeout(() => process.exit(1), 5000).unref();
