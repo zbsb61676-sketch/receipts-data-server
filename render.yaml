@@ -1,0 +1,31 @@
+# Render Blueprint — Receipts & Data Server (Standalone Service, Free Plan)
+# WARNING: Render Free tier has NO persistent disk and sleeps after 15 min idle.
+# SQLite (records.db) resets on restart/redeploy. Switch to starter + disk (or Postgres) for permanent invoices.
+services:
+  - type: web
+    name: receipts-data-server
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.16.0
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: DATABASE_PATH
+        value: ./data/records.db
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: DATA_ADMIN_API_KEY
+        sync: false
+      - key: RECEIPT_LINK_SECRET
+        sync: false
+      - key: PAYMENT_WEBHOOK_SECRET
+        sync: false
+      - key: EVENTS_WEBHOOK_SECRET
+        sync: false

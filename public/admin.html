@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Receipts &amp; Data — Admin</title>
+  <link rel="stylesheet" href="/static/admin.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true">
+          <circle cx="15" cy="15" r="15" fill="#211c40"></circle>
+          <rect x="9" y="8" width="12" height="14" rx="2" stroke="#ffffff" stroke-width="1.8"></rect>
+          <line x1="12" y1="12" x2="18" y2="12" stroke="#8f80f0" stroke-width="1.6"></line>
+          <line x1="12" y1="16" x2="18" y2="16" stroke="#8f80f0" stroke-width="1.6"></line>
+        </svg>
+        <div>
+          <h1>Receipts &amp; Data Server</h1>
+          <p class="sub">Standalone invoice ledger &amp; PDF receipt generator · port 5000</p>
+        </div>
+      </div>
+      <div class="top-right">
+        <span id="webhookPill" class="save-badge">Webhook ready</span>
+        <a class="inline-action" href="/admin/api/export/invoices.csv">Export CSV</a>
+        <a class="inline-action" href="/admin/api/export/backup.json">Backup JSON</a>
+        <button id="logoutBtn" type="button" class="inline-action hidden">Sign out</button>
+      </div>
+    </header>
+
+    <section class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-label">USDT Revenue (Paid)</span>
+        <strong id="statRevenue" class="stat-val">0.0000</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Paid Receipts</span>
+        <strong id="statPaid" class="stat-val">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Open Invoices</span>
+        <strong id="statOpen" class="stat-val">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Audit Events</span>
+        <strong id="statEvents" class="stat-val">0</strong>
+      </div>
+    </section>
+
+    <div class="split">
+      <section class="col">
+        <h2>Issue manual invoice / receipt</h2>
+        <p class="desc">Log ZapUPI, cash, or offline orders to generate a numbered PDF &amp; HTML receipt.</p>
+
+        <div class="group">
+          <div class="cell">
+            <label for="mTitle">Product / Service</label>
+            <input id="mTitle" type="text" value="InstaGrab PRO (Lifetime)" />
+          </div>
+          <div class="row2 border-top">
+            <div class="cell">
+              <label for="mEmail">Buyer email (optional)</label>
+              <input id="mEmail" type="email" placeholder="buyer@example.com" />
+            </div>
+            <div class="cell">
+              <label for="mSource">Source</label>
+              <select id="mSource">
+                <option value="zapupi">ZapUPI UPI</option>
+                <option value="usdt-pay">USDT Pay</option>
+                <option value="manual">Manual</option>
+                <option value="cash">Cash / Bank</option>
+              </select>
+            </div>
+          </div>
+          <div class="row2 border-top">
+            <div class="cell">
+              <label for="mFiatAmt">Fiat amount (optional)</label>
+              <input id="mFiatAmt" type="number" step="0.01" placeholder="499.00" />
+            </div>
+            <div class="cell">
+              <label for="mFiatCur">Currency</label>
+              <input id="mFiatCur" type="text" value="INR" maxlength="5" />
+            </div>
+          </div>
+          <div class="row2 border-top">
+            <div class="cell">
+              <label for="mUsdtAmt">USDT amount (optional)</label>
+              <input id="mUsdtAmt" type="number" step="0.0001" placeholder="5.3401" />
+            </div>
+            <div class="cell">
+              <label for="mStatus">Status</label>
+              <select id="mStatus">
+                <option value="paid">Paid (issue receipt #)</option>
+                <option value="pending">Pending (invoice only)</option>
+              </select>
+            </div>
+          </div>
+          <div class="row2 border-top">
+            <div class="cell">
+              <label for="mKey">License key (auto-masked)</label>
+              <input id="mKey" type="text" placeholder="IGPRO-XXXX-XXXX-XXXX" />
+            </div>
+            <div class="cell">
+              <label for="mTx">TxHash / UTR ref (optional)</label>
+              <input id="mTx" type="text" placeholder="0x... or UTR" />
+            </div>
+          </div>
+        </div>
+
+        <button id="createBtn" type="button" class="btn-primary">Generate receipt</button>
+        <div id="createMsg" class="msg hidden"></div>
+      </section>
+
+      <section class="col col-right">
+        <h2>Business &amp; receipt profile</h2>
+        <p class="desc">Printed on every HTML &amp; PDF invoice/receipt.</p>
+
+        <div class="group">
+          <div class="row2">
+            <div class="cell">
+              <label for="pName">Business name</label>
+              <input id="pName" type="text" placeholder="InstaGrab" />
+            </div>
+            <div class="cell">
+              <label for="pOwner">Owner / Legal name</label>
+              <input id="pOwner" type="text" placeholder="Guru Prasad Behera" />
+            </div>
+          </div>
+          <div class="row2 border-top">
+            <div class="cell">
+              <label for="pEmail">Support email</label>
+              <input id="pEmail" type="email" placeholder="support@example.com" />
+            </div>
+            <div class="cell">
+              <label for="pTaxId">GST / Tax ID</label>
+              <input id="pTaxId" type="text" placeholder="Optional" />
+            </div>
+          </div>
+          <div class="row2 border-top">
+            <div class="cell">
+              <label for="pTaxRate">Inclusive Tax %</label>
+              <input id="pTaxRate" type="number" step="0.1" min="0" max="50" value="0" />
+            </div>
+            <div class="cell">
+              <label for="pPrefixes">Receipt / Invoice prefix</label>
+              <div style="display:flex; gap:8px;">
+                <input id="pRcpPrefix" type="text" value="RCP" maxlength="8" />
+                <input id="pInvPrefix" type="text" value="INV" maxlength="8" />
+              </div>
+            </div>
+          </div>
+          <div class="cell border-top">
+            <label for="pAddress">Address (optional)</label>
+            <input id="pAddress" type="text" placeholder="City, State, Country" />
+          </div>
+          <div class="cell border-top">
+            <label for="pFooter">Footer note</label>
+            <input id="pFooter" type="text" />
+          </div>
+        </div>
+
+        <button id="saveProfileBtn" type="button" class="btn-primary">Save business profile</button>
+        <div id="profileMsg" class="msg hidden"></div>
+      </section>
+    </div>
+
+    <section class="band">
+      <div class="section-head">
+        <h2>Invoices &amp; Receipts</h2>
+        <div class="filter-row">
+          <input id="searchInput" type="search" placeholder="Search receipt #, email, tx…" />
+          <select id="statusFilter">
+            <option value="">All statuses</option>
+            <option value="paid">Paid</option>
+            <option value="paid_late">Paid late</option>
+            <option value="pending">Pending</option>
+            <option value="expired">Expired</option>
+          </select>
+          <button id="refreshBtn" type="button" class="inline-action">Refresh</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Doc #</th>
+              <th>Status</th>
+              <th>Product</th>
+              <th>Buyer</th>
+              <th>Amount</th>
+              <th>Source</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="invoicesBody">
+            <tr><td colspan="7" class="empty">No invoices or receipts recorded yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="section-head">
+        <h2>Recent audit events</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Source</th>
+              <th>Event</th>
+              <th>Summary</th>
+            </tr>
+          </thead>
+          <tbody id="eventsBody">
+            <tr><td colspan="4" class="empty">No events yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div id="authModal" class="auth-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <form id="authForm" class="auth-card">
+      <h2 id="authTitle">Sign in to Receipts &amp; Data</h2>
+      <p class="auth-desc">Enter your <code>DATA_ADMIN_API_KEY</code> to unlock this remote dashboard.</p>
+      <input id="authKeyInput" class="auth-input" type="password" placeholder="DATA_ADMIN_API_KEY" autocomplete="current-password" required />
+      <button id="authSubmitBtn" type="submit" class="btn-primary">Unlock Dashboard</button>
+      <div id="authError" class="msg error hidden"></div>
+    </form>
+  </div>
+
+  <div id="toast" class="toast hidden">Done</div>
+  <script src="/static/admin.js"></script>
+</body>
+</html>
